@@ -1,18 +1,38 @@
 /*
  * Graphic driver for Atomiks, using SDL as backend
  * Copyright (C) Mateusz Viste 2014, 2015
+ *
+ * Modified in 2026 for the SF3500: frames go to the SF3500 display driver; crash messages.
  */
 
 
 #include <stdio.h>    /* puts(), printf() */
 #include <stdlib.h>   /* malloc(), free() */
+#include <string.h>   /* memset() */
+#include <signal.h>
+#include <unistd.h>
+#include <ucontext.h>
 #include <SDL2/SDL.h>
 
 #include "drv_gra.h" /* include self for control */
 
 #include "gz.h"
+#include "hw/hwdisp.h"
+#include "hw/joykey.h"
 
 #define SCALE 2
+
+/* A crash writes the fault address and program counter to log.txt, to be looked
+ * up with addr2line in an unstripped build. */
+static void crashhandler(int sig, siginfo_t *si, void *ucontext_v) {
+  ucontext_t *uc = (ucontext_t *)ucontext_v;
+  char msg[160];
+  int n;
+  n = snprintf(msg, sizeof(msg), "\n*** CRASH: signal %d, fault addr=%p, pc=0x%lx ***\n",
+               sig, si->si_addr, (unsigned long)uc->uc_mcontext.pc);
+  write(STDERR_FILENO, msg, n);
+  _exit(1);
+}
 
 struct gra_sprite {
   SDL_Texture *ptr;
@@ -22,6 +42,12 @@ struct gra_sprite {
 
 static SDL_Window *window = NULL;
 static SDL_Renderer *renderer = NULL;
+
+/* RGB565 present buffer - allocated once at gra_init() to the fixed canvas
+ * size (640x480, never resized on this device - no real window manager). */
+static unsigned short *presentbuf = NULL;
+static Uint32 *readbackbuf = NULL;
+static int presentw = 0, presenth = 0;
 
 
 /* loads a gziped bmp image from memory into a SDL surface */
@@ -45,8 +71,29 @@ int gra_init(int width, int height, int flags, char *windowtitle, unsigned char 
   int sdl_video_flags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE;
   SDL_Surface *titleiconsurface;
 
+  {
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_sigaction = crashhandler;
+    sa.sa_flags = SA_SIGINFO;
+    sigaction(SIGSEGV, &sa, NULL);
+    sigaction(SIGBUS, &sa, NULL);
+    sigaction(SIGABRT, &sa, NULL);
+  }
+
   if (flags & GRA_FULLSCREEN) sdl_video_flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
   SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO);
+
+  /* must run right after SDL_Init(), before any window/renderer creation -
+   * confirmed convention from every prior SDL2 port on this device (see
+   * sf3500_bridge.c's own doc comment). Calling these after SDL has already
+   * claimed display/window resources caused a silent hang on real hardware:
+   * black screen, completely dead joykey input, no way out but a power
+   * cycle - first real-hardware bug hit on this port. */
+  hwdisp_init();
+  hwdisp_set_target_aspect(4, 3);
+  joykey_init();
+
   window = SDL_CreateWindow(windowtitle, SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, width, height, sdl_video_flags);
   renderer = SDL_CreateRenderer(window, -1, 0);
   if (renderer == NULL) {
@@ -71,12 +118,23 @@ int gra_init(int width, int height, int flags, char *windowtitle, unsigned char 
   SDL_RenderSetLogicalSize(renderer, width, height);
 
   SDL_ShowCursor(SDL_DISABLE);               /* Hide the mouse cursor */
+
+  presentw = width;
+  presenth = height;
+  presentbuf = malloc((size_t)presentw * (size_t)presenth * sizeof(unsigned short));
+  readbackbuf = malloc((size_t)presentw * (size_t)presenth * sizeof(Uint32));
+
   return(0);
 }
 
 
 /* close and clean up the graphic subsystem */
 void gra_close(void) {
+  hwdisp_deinit();
+  free(presentbuf);
+  presentbuf = NULL;
+  free(readbackbuf);
+  readbackbuf = NULL;
   SDL_DestroyWindow(window);
   SDL_Quit();
 }
@@ -134,7 +192,21 @@ void gra_drawsprite(struct gra_sprite *sprite, int x, int y) {
 
 
 void gra_refresh(void) {
-  SDL_RenderPresent(renderer);
+  int i;
+  const int npx = presentw * presenth;
+  /* Readback in the renderer's own native format (ARGB8888 on this
+   * device's software renderer) and downconvert to RGB565 ourselves -
+   * asking SDL to convert to RGB565 directly measured far slower on real
+   * hardware (confirmed on a prior SDL2 port on this device). */
+  SDL_RenderReadPixels(renderer, NULL, 0, readbackbuf, presentw * (int)sizeof(Uint32));
+  for (i = 0; i < npx; i++) {
+    const Uint32 px = readbackbuf[i];
+    const unsigned char r = (unsigned char)(px >> 16);
+    const unsigned char g = (unsigned char)(px >> 8);
+    const unsigned char b = (unsigned char)px;
+    presentbuf[i] = (unsigned short)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+  }
+  hwdisp_present(presentbuf, presentw, presenth, presentw * (int)sizeof(unsigned short));
 }
 
 

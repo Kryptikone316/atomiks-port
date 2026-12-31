@@ -16,13 +16,15 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ * Modified in 2026 for the SF3500: levels are read at start-up from the player's copy.
  */
 
 #include <stdlib.h>  /* malloc(), NULL */
 #include <stdio.h>  /* sprintf(), FILE */
 #include <time.h>
 #include "atomcore.h"
-#include "levels.h"
+#include "gamedata.h"  /* the levels, read at start-up */
 
 /* allocate a new game structure, and fill it with empty spaces */
 struct atomixgame *atomix_initgame(void) {

@@ -14,6 +14,9 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ * Modified in 2026 for the SF3500: game data is read at
+ * start-up from the player's copy, and progress is saved after each level.
  */
 
 #include <stdio.h>
@@ -22,7 +25,7 @@
 #include <time.h>
 
 #include "atomcore.h"
-#include "data.h"
+#include "gamedata.h"  /* graphics, sounds and music, read at start-up */
 #include "gz.h"
 #include "cfg.h"
 
@@ -606,6 +609,9 @@ int main(int argc, char **argv) {
   struct soundsstruct sounds;
   int videoflags = 0;
 
+  /* the game data is the player's own copy, in the gamedata folder */
+  if (gamedata_load("gamedata") != 0) return(1);
+
   getcfg(&max_auth_level, hiscores, last_level);
   sounds.soundflag = 1;
 
@@ -858,6 +864,9 @@ int main(int argc, char **argv) {
         if (tmptime % 2) tim_delay(10);
       }
       if (game->score > hiscores[game->level - 1]) hiscores[game->level - 1] = game->score;
+      /* save now, not only on a normal exit: the player can leave with
+       * Select+Start, or switch the handheld off */
+      savecfg(max_auth_level, hiscores, last_level);
       tim_delay(1000);
       if (game->level >= last_level) { /* catch final level for congrats screen! */
         int rectcredits_x, rectcredits_y, rectscreen_x, rectscreen_y, rectcredits_w, rectcredits_h;

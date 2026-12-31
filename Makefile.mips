@@ -1,0 +1,51 @@
+# Cross-build for the SF3500 (MIPS32r2, little-endian).
+#   make -f Makefile.mips CROSS=/path/to/bin/mips-mti-linux-gnu-
+# The toolchain's sysroot must hold SDL2.
+
+CROSS ?= mips-mti-linux-gnu-
+CC     = $(CROSS)gcc
+STRIP  = $(CROSS)strip
+
+XMP   = third_party/libxmp-lite
+BUILD = build
+
+ARCH   = -mips32r2 -mtune=74kc -mhard-float
+COMMON = -O2 -Wall -fno-omit-frame-pointer $(ARCH)
+
+CFLAGS      = -std=gnu89 $(COMMON)
+CFLAGS_PORT = -std=gnu99 $(COMMON) -I$(XMP)/include/libxmp-lite -DLIBXMP_STATIC
+CFLAGS_XMP  = -std=gnu99 -O2 $(ARCH) -w -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC \
+              -I$(XMP)/include/libxmp-lite -I$(XMP)/src
+
+GAME = atomiks atomcore cfg drv_gra drv_inp drv_tim gz
+PORT = gamedata drv_snd hw/hwdisp hw/hwaudio hw/joykey
+LIBXMP = $(filter-out %/win32.c,$(wildcard $(XMP)/src/*.c $(XMP)/src/loaders/*.c))
+
+GAME_OBJS = $(GAME:%=$(BUILD)/%.o)
+PORT_OBJS = $(PORT:%=$(BUILD)/%.o)
+XMP_OBJS  = $(LIBXMP:%.c=$(BUILD)/%.o)
+
+all: atomiks.mipsel
+
+atomiks.mipsel: $(GAME_OBJS) $(PORT_OBJS) $(XMP_OBJS)
+	$(CC) $(ARCH) $^ -o $@ -lSDL2 -lm -lpthread -ldl
+	$(STRIP) $@
+
+$(GAME_OBJS): $(BUILD)/%.o: %.c
+	@mkdir -p $(@D)
+	$(CC) -MMD -c $< -o $@ $(CFLAGS)
+
+$(PORT_OBJS): $(BUILD)/%.o: %.c
+	@mkdir -p $(@D)
+	$(CC) -MMD -c $< -o $@ $(CFLAGS_PORT)
+
+$(XMP_OBJS): $(BUILD)/%.o: %.c
+	@mkdir -p $(@D)
+	$(CC) -MMD -c $< -o $@ $(CFLAGS_XMP)
+
+clean:
+	rm -rf build atomiks.mipsel
+
+-include $(GAME_OBJS:.o=.d) $(PORT_OBJS:.o=.d) $(XMP_OBJS:.o=.d)
+
+.PHONY: all clean

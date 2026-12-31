@@ -1,0 +1,60 @@
+# Atomiks for the Datafrog SF3500
+
+An unofficial, fan-made port of [Atomiks](https://atomiks.sourceforge.net/)
+1.0.4.1, Mateusz Viste's remake of the puzzle game Atomix, to TreeFrogUI
+handhelds. It is meant to play as the original does. It is not affiliated with
+or endorsed by the authors of either game.
+
+**This repository holds code only.** Atomix's graphics and level design belong
+to Softtouch & RoSt and are not covered by Atomiks' licence (see `readme.txt`).
+The port reads them, with the sounds and music, from the player's own copy of
+the official source release, `atomiks-1.0.4.1.tar.gz`, placed as downloaded in a
+`gamedata` folder next to the program.
+
+The first commit is the upstream 1.0.4.1 code without its data files; the
+commits after it are the port.
+
+## Differences from the original
+
+- The game data is loaded at start-up instead of being compiled in
+  (`gamedata.c`).
+- Sound is mixed by the port (`drv_snd.c`) instead of SDL_mixer, whose output
+  drifts on this device. The MOD tunes are played by libxmp-lite, in mono as
+  before. Loud peaks are rounded off where the original clips them.
+- Progress is saved after each completed level, as well as on exit.
+- Controls are the handheld's buttons. The on-screen text is unchanged: "cursors"
+  is the D-pad and "ENTER" is A.
+- Select+Start leaves the game from any screen.
+
+## Controls
+
+| Button | Original key | Action |
+|--|--|--|
+| D-pad | Arrows | Move the cursor, or push the held atom; choose a level |
+| A | Enter | Grab / release an atom; confirm |
+| B | Esc | Back to level select; from there, leave |
+| L1 / R1 | Home / End | First / furthest level in level select |
+| Select + Start | (none) | Leave at once |
+
+## Building
+
+You need a MIPS32 little-endian cross toolchain whose sysroot holds SDL2.
+
+```sh
+make -f Makefile.mips CROSS=/path/to/bin/mips-mti-linux-gnu-
+```
+
+To run it, put `atomiks.mipsel` in a folder with `gamedata/` beside it and start
+it from that folder. It needs `SDL_VIDEODRIVER=dummy` and
+`SDL_AUDIODRIVER=dummy`.
+
+## Licences and credits
+
+- Atomiks: Copyright (C) 2013-2015 Mateusz Viste, GPL version 3 or later
+  (`license.txt`). The port's own changes are under the same licence.
+- `hw/`: display, audio and button glue derived from TreeFrogUI's pico286 SF3000
+  patch and picoarch's SF3000 code.
+- `third_party/libxmp-lite`: libxmp-lite 4.6.0, MIT (`licenses/libxmp-lite.txt`).
+- `tinfl.c`: public domain, by Rich Geldreich (part of the upstream source).
+
+Provided as is, without warranty of any kind.
