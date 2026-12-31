@@ -26,6 +26,7 @@
 
 #include "atomcore.h"
 #include "gamedata.h"  /* graphics, sounds and music, read at start-up */
+#include "art_data.h"  /* the port's own title picture and name plate */
 #include "gz.h"
 #include "cfg.h"
 
@@ -640,10 +641,13 @@ int main(int argc, char **argv) {
   sounds.selected = snd_loadwav(snd_selected_wav, snd_selected_wav_len);
 
   /* Preload all graphics */
-  title = loadgzbmp(img_title_bmp_gz, img_title_bmp_gz_len);
+  /* the port's own picture, not the original title with its portrait and logo */
+  title = loadgzbmp(art_title_bmp_gz, art_title_bmp_gz_len);
   creditscreen = loadgzbmp(img_credits_bmp_gz, img_credits_bmp_gz_len);
   timeoutscreen = loadgzbmp(img_timeout_bmp_gz, img_timeout_bmp_gz_len);
-  infoscreen = loadgzbmp(img_infoscreen_bmp_gz, img_infoscreen_bmp_gz_len);
+  /* the port's name plate is painted over the logo at the top of the frame */
+  infoscreen = loadgzbmp_patched(img_infoscreen_bmp_gz, img_infoscreen_bmp_gz_len,
+                                 art_nameplate_bmp_gz, art_nameplate_bmp_gz_len, 86, 0);
   pausedscreen = loadgzbmp(img_pausedscreen_bmp_gz, img_pausedscreen_bmp_gz_len);
   instructions = loadgzbmp(img_instructs_bmp_gz, img_instructs_bmp_gz_len);
   intro[0] = loadgzbmp(img_intro1_bmp_gz, img_intro1_bmp_gz_len);

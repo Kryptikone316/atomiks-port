@@ -3,6 +3,8 @@
  * graphics, levels, sounds and music are read at start-up from the player's own
  * copy of the Atomiks source release (see gamedata.c).
  *
+ * The title picture is not loaded: the port has its own (art_data.h).
+ *
  * The names below are those of the arrays in the release's data.h and levels.h,
  * so the game code uses them as it did when they were compiled in.
  *
@@ -22,7 +24,7 @@
   X(img_intro3_bmp_gz) X(img_levsel2_bmp_gz) X(img_levsel_bmp_gz) \
   X(img_pausedscreen_bmp_gz) X(img_preview2_bmp_gz) X(img_preview_bmp_gz) \
   X(img_satoms_bmp_gz) X(img_timeout_bmp_gz) X(img_tinyicon_bmp_gz) \
-  X(img_title_bmp_gz) X(img_walls_bmp_gz) \
+  X(img_walls_bmp_gz) \
   X(snd_end_mod) X(snd_title_mod) \
   X(snd_bzzz_wav) X(snd_explode_wav) X(snd_selected_wav)
 

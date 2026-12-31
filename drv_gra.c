@@ -224,6 +224,34 @@ struct gra_sprite *loadgzbmp(unsigned char *memgz, long memgzlen) {
 }
 
 
+/* as loadgzbmp(), with a second image painted on top at (x,y) first. Pixels of
+ * the second image that are pure magenta are left out. */
+struct gra_sprite *loadgzbmp_patched(unsigned char *memgz, long memgzlen, unsigned char *patchgz, long patchgzlen, int x, int y) {
+  SDL_Surface *base, *surface, *patch;
+  SDL_Rect dst;
+  struct gra_sprite *res;
+  base = loadgzbmp_surface(memgz, memgzlen);
+  if (base == NULL) return(NULL);
+  /* the game's images are paletted: convert, so the patch keeps its colours */
+  surface = SDL_ConvertSurfaceFormat(base, SDL_PIXELFORMAT_ARGB8888, 0);
+  SDL_FreeSurface(base);
+  if (surface == NULL) return(NULL);
+  patch = loadgzbmp_surface(patchgz, patchgzlen);
+  if (patch != NULL) {
+    SDL_SetColorKey(patch, SDL_TRUE, SDL_MapRGB(patch->format, 255, 0, 255));
+    dst.x = x;
+    dst.y = y;
+    SDL_BlitSurface(patch, NULL, surface, &dst);
+    SDL_FreeSurface(patch);
+  }
+  res = malloc(sizeof(struct gra_sprite));
+  res->ptr = SDL_CreateTextureFromSurface(renderer, surface);
+  SDL_FreeSurface(surface);
+  SDL_QueryTexture(res->ptr, NULL, NULL, &(res->w), &(res->h));
+  return(res);
+}
+
+
 void loadSpriteSheet(struct gra_sprite **sprites, int width, int height, int itemcount, void *memptr, int memlen) {
   SDL_Surface *spritesheet, *item;
   SDL_Rect rect;

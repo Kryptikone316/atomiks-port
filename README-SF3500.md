@@ -22,6 +22,10 @@ commits after it are the port.
   drifts on this device. The MOD tunes are played by libxmp-lite, in mono as
   before. Loud peaks are rounded off where the original clips them.
 - Progress is saved after each completed level, as well as on exit.
+- The title picture and the logo on the menu frame are the port's own drawings
+  (`art/`, made by `tools/make_art.py`): an original cartoon chemist and an
+  ATOMIKS wordmark. The originals are not shown. The credit screens are
+  unchanged.
 - Controls are the handheld's buttons. The on-screen text is unchanged: "cursors"
   is the D-pad and "ENTER" is A.
 - Select+Start leaves the game from any screen.
@@ -52,6 +56,7 @@ it from that folder. It needs `SDL_VIDEODRIVER=dummy` and
 
 - Atomiks: Copyright (C) 2013-2015 Mateusz Viste, GPL version 3 or later
   (`license.txt`). The port's own changes are under the same licence.
+- `art/`, `art_data.h`: drawn for this port, under the same licence as the port.
 - `hw/`: display, audio and button glue derived from TreeFrogUI's pico286 SF3000
   patch and picoarch's SF3000 code.
 - `third_party/libxmp-lite`: libxmp-lite 4.6.0, MIT (`licenses/libxmp-lite.txt`).

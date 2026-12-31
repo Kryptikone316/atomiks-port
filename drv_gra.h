@@ -33,6 +33,9 @@ void gra_refresh(void);
 /* loads a gziped bmp image from memory and returns a surface */
 struct gra_sprite *loadgzbmp(unsigned char *memgz, long memgzlen);
 
+/* as loadgzbmp(), with a second image painted on top at (x,y) */
+struct gra_sprite *loadgzbmp_patched(unsigned char *memgz, long memgzlen, unsigned char *patchgz, long patchgzlen, int x, int y);
+
 void loadSpriteSheet(struct gra_sprite **sprites, int width, int height, int itemcount, void *memptr, int memlen);
 
 int gra_getspritewidth(struct gra_sprite *sprite);
