@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <dlfcn.h>
+#include <malloc.h>
 
 #define HW_W   1280
 #define HW_H    720
@@ -65,7 +66,14 @@ int hwdisp_init(void) {
         return -1;
     }
 
+    /* video_drivers_init() locks a mutex on every frame that it never
+     * initialises: it sits in a malloc'd block the driver only partly fills.
+     * Leftover heap data there (here, text from the game data loader) crashes
+     * or hangs the first frame. M_PERTURB 0xff makes glibc's malloc return
+     * zeroed memory for as long as it is set, and zero is a valid mutex. */
+    mallopt(M_PERTURB, 0xff);
     int rv = p_init();
+    mallopt(M_PERTURB, 0);
     if (rv <= 0) {
         fprintf(stderr, "hwdisp: video_drivers_init returned %d\n", rv);
         dlclose(g_handle); g_handle = NULL;
