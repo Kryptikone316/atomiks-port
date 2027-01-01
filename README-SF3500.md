@@ -28,6 +28,8 @@ commits after it are the port.
   unchanged.
 - Controls are the handheld's buttons. The on-screen text is unchanged: "cursors"
   is the D-pad and "ENTER" is A.
+- As with the original's keyboard, a button pressed while something is moving
+  is acted on afterwards, and a direction held down repeats.
 - Select+Start leaves the game from any screen.
 
 ## Controls

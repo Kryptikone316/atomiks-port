@@ -24,6 +24,9 @@ enum atomiks_keys {
 };
 
 
+/* look at the buttons now and queue any new press */
+void inp_sample(void);
+
 /* flush input buffers */
 void inp_flush_events(void);
 
