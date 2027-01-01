@@ -426,6 +426,7 @@ static void move_atom(struct atomixgame *game, int x_from, int y_from, int x_to,
   int x, y, kierunekx = 0, kieruneky = 0, sndchannel;
   /* int rect_x, rect_y; */
   struct loosetile_t loosetile;
+  unsigned long nextframe;
   if (x_from > x_to) {
       kierunekx = -1;
     } else if (x_from < x_to) {
@@ -451,6 +452,9 @@ static void move_atom(struct atomixgame *game, int x_from, int y_from, int x_to,
   loosetile.atom = game->field[x_from][y_from];
   game->field[x_from][y_from] = field_free;
   /* draw the moving */
+  /* a frame every 22 ms, drawing included: 20 ms of waiting plus the drawing
+   * time of the computers this was written for */
+  nextframe = tim_getticks();
   for (; y != game->offsetv + (y_to * TILESIZE); y += kieruneky) {
     /* if (rect_x != 0) gra_drawsprite(empty, rect_x, rect_y); */
     loosetile.x = x;
@@ -458,7 +462,8 @@ static void move_atom(struct atomixgame *game, int x_from, int y_from, int x_to,
     /* draw the screen */
     if (y % 3 == 0) {
       draw_game_screen(game, sprites, 1, time(NULL), tim_getticks(), &loosetile);
-      tim_delay(20);
+      nextframe += 22;
+      tim_wait_until_tick(nextframe, NULL);
     }
   }
   /* rect_x = 0; */
@@ -469,7 +474,8 @@ static void move_atom(struct atomixgame *game, int x_from, int y_from, int x_to,
     /* draw the screen */
     if (x % 3 == 0) {
       draw_game_screen(game, sprites, 1, time(NULL), tim_getticks(), &loosetile);
-      tim_delay(20);
+      nextframe += 22;
+      tim_wait_until_tick(nextframe, NULL);
     }
   }
   /* place the tile at its final position */
