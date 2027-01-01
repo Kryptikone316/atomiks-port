@@ -16,7 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  *
  * Modified in 2026 for the SF3500: game data is read at
- * start-up from the player's copy, and progress is saved after each level.
+ * start-up from the player's copy, progress is saved after each level, and the
+ * port adds a launcher and a pause menu (menu.c).
  */
 
 #include <stdio.h>
@@ -34,6 +35,7 @@
 #include "drv_gra.h"  /* graphic driver */
 #include "drv_snd.h"  /* sound driver */
 #include "drv_tim.h"  /* timer driver */
+#include "menu.h"     /* the port's launcher and pause menu */
 
 
 #define PVER "v1.0.4.1"
@@ -603,6 +605,88 @@ static void savecfg(int max_auth_level, int *hiscores, int last_level) {
 
 #define last_level 30
 
+
+/* what is needed on the way from the launcher to a level */
+struct front {
+  struct gra_sprite *title, *infoscreen, *intro[3], *levsel, *levsel2;
+  struct spritesstruct *sprites;
+  int *max_auth_level;
+  int *hiscores;
+  int introseen;
+  int progressreset;  /* set when the levels were locked again */
+};
+
+
+/* the title picture and the instructions. Returns non-zero if the player backs
+ * out with B. */
+static int showintro(struct front *f) {
+  int x, exitflag = 0;
+
+  inp_flush_events();
+  /* show the title screen, refreshing it 4x a second, just in case the user
+   * messes with the display (like switching to fullscreen) */
+  for (x = 0; (x < 16) && (exitflag == 0); x++) {
+    enum atomiks_keys tempevent;
+    gra_clear();
+    gra_drawsprite(f->title, 0, 0);
+    gra_refresh();
+    exitflag = waitforanykey(250, &tempevent);
+    if ((tempevent != atomiks_none) && (tempevent != atomiks_fullscreen)) break;
+  }
+  inp_flush_events();
+
+  for (x = 0; (x < 3) && (exitflag == 0); x++) {
+    while (exitflag == 0) {
+      enum atomiks_keys tempevent;
+      gra_clear();
+      gra_drawsprite(f->infoscreen, 0, 0);
+      gra_drawsprite(f->intro[x], 0, 0);
+      gra_refresh();
+      exitflag = waitforanykey(250, &tempevent);
+      if ((tempevent != atomiks_none) && (tempevent != atomiks_fullscreen)) break;
+    }
+  }
+  inp_flush_events();
+  return(exitflag);
+}
+
+
+/* shows the launcher until the player chooses Play (returns 1) or leaves (0).
+ * The title and instructions follow the first Play. */
+static int launch(struct front *f) {
+  for (;;) {
+    switch (menu_launcher(*f->max_auth_level - 1)) {
+      case MENU_QUIT:
+        return(0);
+      case MENU_RESET:
+        *f->max_auth_level = 1;
+        f->progressreset = 1;
+        savecfg(*f->max_auth_level, f->hiscores, last_level);
+        break;
+      default:
+        if (f->introseen != 0) return(1);
+        if (showintro(f) == 0) {
+          f->introseen = 1;
+          return(1);
+        }
+        break;
+    }
+  }
+}
+
+
+/* level select, with the launcher behind it. Returns the level, or -1 to leave
+ * the game. */
+static int chooselevel(struct front *f, int curlevel) {
+  for (;;) {
+    int level;
+    inp_flush_events();
+    level = selectlevel(curlevel, *f->max_auth_level, last_level, f->infoscreen, f->levsel, f->levsel2, f->sprites, f->hiscores);
+    if (level >= 1) return(level);
+    if (launch(f) == 0) return(-1);
+  }
+}
+
 int main(int argc, char **argv) {
   struct spritesstruct sprites;
   struct gra_sprite *title, *infoscreen, *instructions, *intro[3], *levsel, *levsel2, *timeoutscreen, *pausedscreen, *creditscreen;
@@ -614,6 +698,8 @@ int main(int argc, char **argv) {
   int hiscores[last_level];
   struct snd_mod *music_title, *music_end;
   struct soundsstruct sounds;
+  struct front front;
+  struct menuart art;
   int videoflags = 0;
 
   /* the game data is the player's own copy, in the gamedata folder */
@@ -686,43 +772,36 @@ int main(int argc, char **argv) {
   loadSpriteSheet(sprites.font2, 14, 16, 11, img_font2_bmp_gz, img_font2_bmp_gz_len);
   loadSpriteSheet(sprites.font3, 7, 8, 26, img_font3_bmp_gz, img_font3_bmp_gz_len);
 
+  front.title = title;
+  front.infoscreen = infoscreen;
+  for (x = 0; x < 3; x++) front.intro[x] = intro[x];
+  front.levsel = levsel;
+  front.levsel2 = levsel2;
+  front.sprites = &sprites;
+  front.max_auth_level = &max_auth_level;
+  front.hiscores = hiscores;
+  front.introseen = 0;
+  front.progressreset = 0;
+
+  /* the saved sound settings apply from the first note on */
+  art.frame = infoscreen;
+  art.digits = sprites.font2;
+  art.letters = sprites.font3;
+  art.click = sounds.selected;
+  art.tune = music_title;
+  menu_init(&art, sounds.soundflag);
+
   /* start playing the module in an infinite loop */
   if (sounds.soundflag != 0) {
     if (snd_playmod(music_title, -1, 0) != 0) puts("snd_playmod() error!");
   }
 
-  /* show the title screen, refreshing it 4x a second, just in case the user
-   * messes with the display (like switching to fullscreen) */
-  for (x = 0; (x < 16) && (exitflag == 0); x++) {
-    enum atomiks_keys tempevent;
-    gra_clear();
-    gra_drawsprite(title, 0, 0);
-    gra_refresh();
-    exitflag = waitforanykey(250, &tempevent);
-    if ((tempevent != atomiks_none) && (tempevent != atomiks_fullscreen)) break;
-  }
-  inp_flush_events();
-
-  for (x = 0; (x < 3) && (exitflag == 0); x++) {
-    while (exitflag == 0) {
-      enum atomiks_keys tempevent;
-      gra_clear();
-      gra_drawsprite(infoscreen, 0, 0);
-      gra_drawsprite(intro[x], 0, 0);
-      gra_refresh();
-      exitflag = waitforanykey(250, &tempevent);
-      if ((tempevent != atomiks_none) && (tempevent != atomiks_fullscreen)) break;
-    }
-  }
-  inp_flush_events();
-
-  /* Init the game and start on level 1 */
+  /* Init the game: the launcher, then level select, starting on level 1 */
   game = atomix_initgame();
-  if (exitflag == 0) {
-    if ((game->level = selectlevel(1, max_auth_level, last_level, infoscreen, levsel, levsel2, &sprites, hiscores)) < 1) {
-      exitflag = 1;
-      game->level = 1;
-    }
+  if ((launch(&front) == 0) || ((game->level = chooselevel(&front, 1)) < 1)) {
+    exitflag = 1;
+    game->level = 1;
+  } else {
     atomix_loadgame(game, game->level, ATOMIX_SRC_MEM, hiscores);
   }
 
@@ -764,6 +843,15 @@ int main(int argc, char **argv) {
       event = pollkey();
       if (event != atomiks_none) break;
       tim_delay(20);
+    }
+    if (event == atomiks_pause) {
+      enum menu_result choice;
+      pausedtime = time(NULL);
+      choice = menu_pause(game->level);
+      game->time_end += (time(NULL) - pausedtime);  /* the clock stood still */
+      if (choice == MENU_RESTART) atomix_loadgame(game, game->level, ATOMIX_SRC_MEM, hiscores);
+      event = (choice == MENU_LEVELS) ? atomiks_esc : atomiks_none;
+      nextscreenrefresh = 0;
     }
     switch (event) {
       case atomiks_quit:
@@ -836,9 +924,12 @@ int main(int argc, char **argv) {
         if (sounds.soundflag != 0) {
           if (snd_playmod(music_title, -1, 0) != 0) printf("snd_playmod() error!\n");
         }
-        if ((game->level = selectlevel(game->level, max_auth_level, last_level, infoscreen, levsel, levsel2, &sprites, hiscores)) < 0) {
+        if ((game->level = chooselevel(&front, game->level)) < 0) {
             exitflag = 1;
+            game->level = 1;
           } else {
+            if (front.progressreset != 0) gamejuststarted = 1;
+            front.progressreset = 0;
             snd_modstop(2000);
             atomix_loadgame(game, game->level, ATOMIX_SRC_MEM, hiscores);
         }
@@ -922,11 +1013,12 @@ int main(int argc, char **argv) {
         if (sounds.soundflag != 0) {
           if (snd_playmod(music_title, -1, 0) != 0) printf("snd_playmod() error!\n");
         }
-        inp_flush_events();
-        if ((game->level = selectlevel(game->level + 1, max_auth_level, last_level, infoscreen, levsel, levsel2, &sprites, hiscores)) < 0) {
+        if ((game->level = chooselevel(&front, game->level + 1)) < 0) {
           exitflag = 1;
           game->level = 1;
         }
+        if (front.progressreset != 0) gamejuststarted = 1;
+        front.progressreset = 0;
         snd_modstop(2000);
         atomix_loadgame(game, game->level, ATOMIX_SRC_MEM, hiscores);
       }

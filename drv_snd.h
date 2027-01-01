@@ -33,6 +33,9 @@ void snd_modstop(int n);
 /* stops playing a WAVE on channel sndchannel, with fade out of n miliseconds */
 void snd_wavstop(int sndchannel, int n);
 
+/* volume of the effects and of the music, 0 (silent) to 10 (full) */
+void snd_setvolume(int effects, int tune);
+
 /* this should be called from time to time, to let the library do its work */
 void snd_update(void);
 

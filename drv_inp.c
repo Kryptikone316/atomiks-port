@@ -30,6 +30,7 @@ static int queuehead = 0, queuelen = 0;
 static unsigned int heldbit = 0;          /* the direction that repeats, or 0 */
 static enum atomiks_keys heldkey;
 static long repeattime;
+static int repeaton = 1;
 
 static const struct {
   int button;
@@ -38,7 +39,8 @@ static const struct {
   {JK_LEFT, atomiks_left}, {JK_RIGHT, atomiks_right},
   {JK_UP, atomiks_up}, {JK_DOWN, atomiks_down},
   {JK_A, atomiks_enter}, {JK_B, atomiks_esc},
-  {JK_L1, atomiks_home}, {JK_R1, atomiks_end}
+  {JK_L1, atomiks_home}, {JK_R1, atomiks_end},
+  {JK_START, atomiks_pause}
 };
 
 /* SELECT+START together leaves at once, from any screen. Progress is saved as
@@ -80,6 +82,11 @@ void inp_sample(void) {
 }
 
 
+void inp_setrepeat(int on) {
+  repeaton = on;
+}
+
+
 void inp_flush_events(void) {
   prevstate = joykey_read();
   queuelen = 0;
@@ -104,7 +111,7 @@ enum atomiks_keys inp_waitkey(int timeout) {
       return(res);
     }
     /* repeats are made only when asked for, so they never pile up */
-    if (heldbit != 0 && tim_getticks() >= repeattime) {
+    if (repeaton && heldbit != 0 && tim_getticks() >= repeattime) {
       repeattime = tim_getticks() + REPEAT_EVERY;
       return(heldkey);
     }

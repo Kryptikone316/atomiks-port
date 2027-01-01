@@ -17,7 +17,7 @@ CFLAGS_PORT = -std=gnu99 $(COMMON) -I$(XMP)/include/libxmp-lite -DLIBXMP_STATIC
 CFLAGS_XMP  = -std=gnu99 -O2 $(ARCH) -w -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC \
               -I$(XMP)/include/libxmp-lite -I$(XMP)/src
 
-GAME = atomiks atomcore cfg drv_gra drv_inp drv_tim gz
+GAME = atomiks atomcore cfg drv_gra drv_inp drv_tim gz menu
 PORT = gamedata drv_snd hw/hwdisp hw/hwaudio hw/joykey
 LIBXMP = $(filter-out %/win32.c,$(wildcard $(XMP)/src/*.c $(XMP)/src/loaders/*.c))
 

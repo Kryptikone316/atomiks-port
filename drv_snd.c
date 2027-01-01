@@ -63,6 +63,9 @@ static struct snd_mod *music = NULL;   /* the tune now playing */
 static int music_loops = 0;
 static struct fade music_fade;
 
+static long sfxgain = UNITY;           /* the player's volume settings */
+static long musicgain = UNITY;
+
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_t mixer_thread;
 static volatile int running = 0;
@@ -134,7 +137,7 @@ static void mix_voice(int *acc, struct voice *v) {
     b = (idx + 1 < w->frames) ? sample(w, idx + 1) : a;
     frac = (int)((v->pos >> 17) & 0x7FFF);
     a += (int)(((int64_t)(b - a) * frac) >> 15);
-    acc[i] += (int)(((int64_t)a * gain) >> 16);
+    acc[i] += (int)(((int64_t)a * (((int64_t)gain * sfxgain) >> 16)) >> 16);
     v->pos += step;
   }
 }
@@ -154,7 +157,7 @@ static void mix_music(int *acc) {
       music = NULL;
       return;
     }
-    acc[i] += (int)(((int64_t)buf[i] * gain) >> 16);
+    acc[i] += (int)(((int64_t)buf[i] * (((int64_t)gain * musicgain) >> 16)) >> 16);
   }
 }
 
@@ -348,6 +351,16 @@ void snd_wavstop(int sndchannel, int n) {
       break;
     }
   }
+  pthread_mutex_unlock(&lock);
+}
+
+
+/* volume of the effects and of the music, 0 (silent) to 10 (full). The steps
+ * are squared, which the ear hears as more even. */
+void snd_setvolume(int effects, int tune) {
+  pthread_mutex_lock(&lock);
+  sfxgain = (long)effects * effects * UNITY / 100;
+  musicgain = (long)tune * tune * UNITY / 100;
   pthread_mutex_unlock(&lock);
 }
 

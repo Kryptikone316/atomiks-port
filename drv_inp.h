@@ -20,9 +20,13 @@ enum atomiks_keys {
   atomiks_gotfocus,
   atomiks_lostfocus,
   atomiks_fullscreen,
-  atomiks_unknown
+  atomiks_unknown,
+  atomiks_pause
 };
 
+
+/* whether a direction held down repeats */
+void inp_setrepeat(int on);
 
 /* look at the buttons now and queue any new press */
 void inp_sample(void);

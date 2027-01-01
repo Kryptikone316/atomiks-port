@@ -28,8 +28,17 @@ commits after it are the port.
   unchanged.
 - Controls are the handheld's buttons. The on-screen text is unchanged: "cursors"
   is the D-pad and "ENTER" is A.
+- A launcher comes first (`menu.c`): highest level solved, Play, sound and
+  music (on/off and volume), button style, reset progress and quit. Reset locks
+  the levels again and keeps the high scores. The title and instructions follow
+  the first Play, and B in level select returns to the launcher.
+- Start pauses a level: sound, music, restart level, or the main menu (level
+  select). The board is hidden and the clock stands still. The original has no
+  music during levels; here the tune plays while the pause menu's music row is
+  selected, so its volume can be set by ear.
 - As with the original's keyboard, a button pressed while something is moving
-  is acted on afterwards, and a direction held down repeats.
+  is acted on afterwards, and a direction held down repeats. The launcher's
+  "no repeat" button style keeps the first and drops the second.
 - Select+Start leaves the game from any screen.
 
 ## Controls
@@ -38,8 +47,9 @@ commits after it are the port.
 |--|--|--|
 | D-pad | Arrows | Move the cursor, or push the held atom; choose a level |
 | A | Enter | Grab / release an atom; confirm |
-| B | Esc | Back to level select; from there, leave |
+| B | Esc | Back to level select; from there, to the launcher |
 | L1 / R1 | Home / End | First / furthest level in level select |
+| Start | (none) | Pause menu, during a level |
 | Select + Start | (none) | Leave at once |
 
 ## Building
